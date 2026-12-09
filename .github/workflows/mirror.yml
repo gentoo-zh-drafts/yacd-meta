@@ -1,8 +1,10 @@
 name: Sync with upstream
 on:
-  schedule:
-    - cron: "25 * * * *"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "upstream tag to build (empty = every new tag the filter matches)"
+        required: false
 
 jobs:
   sync-mirror:
@@ -10,8 +12,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      # tag-filter is pasted into the action's bash unquoted
+      - name: Check tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ $TAG =~ ^[A-Za-z0-9._+/-]*$ ]]'
       - name: Update mirror
         uses: gentoo-zh-drafts/pnpm-dist-mirror-action@v1
         with:
-          tag-filter: 'v[0-9]*'
+          tag-filter: ${{ inputs.tag || 'v[0-9]*' }}
           token: ${{ secrets.PUSH_TOKEN }}
